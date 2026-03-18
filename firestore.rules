@@ -1,0 +1,81 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Fields: uid, email, role, name, province, federation
+    //
+    // Collection: opportunities
+    // Fields: authorUid, authorName, authorPhone, authorFunction, province, territory, 
+    //         federation, name, category, sector, description, resources, products, 
+    //         location, exploitationLevel, agricultureDetails, marketPotential, 
+    //         peopleInvolved, difficulties, investmentNeeds, jobCreation, 
+    //         estimatedJobs, organizationType, observations, photoUrl, docUrl, createdAt
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && 
+        (request.auth.token.email == "baserepublicaine@gmail.com" ||
+         (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin'));
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.authorUid;
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'role', 'name']) &&
+             data.uid is string &&
+             data.email is string &&
+             data.role in ['admin', 'federal'] &&
+             data.name is string &&
+             data.name.size() < 100;
+    }
+
+    function isValidOpportunity(data) {
+      return data.keys().hasAll(['authorUid', 'name', 'category', 'sector', 'province', 'createdAt']) &&
+             data.authorUid is string &&
+             data.name is string && data.name.size() < 200 &&
+             data.category is string &&
+             data.sector is string &&
+             data.province is string &&
+             data.createdAt is string; // ISO string
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isAuthenticated() && (isOwner(userId) || isAdmin() || (resource != null && resource.data.email == request.auth.token.email));
+      allow create: if isAuthenticated() && (isAdmin() || (isOwner(userId) && request.resource.data.role == 'federal')) && isValidUser(request.resource.data);
+      allow update: if (isAdmin() || isOwner(userId)) && isValidUser(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /opportunities/{opportunityId} {
+      allow read: if isAuthenticated() && (isAdmin() || resource.data.authorUid == request.auth.uid);
+      allow create: if isAuthenticated() && isValidOpportunity(request.resource.data) && request.resource.data.authorUid == request.auth.uid;
+      allow update: if isAuthenticated() && isValidOpportunity(request.resource.data) && (isAdmin() || isDocOwner());
+      allow delete: if isAdmin();
+    }
+  }
+}

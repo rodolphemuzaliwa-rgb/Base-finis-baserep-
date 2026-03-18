@@ -1,0 +1,76 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Utilisateur de la plateforme (Administrateur ou Fédéral)",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "role": { "type": "string", "enum": ["admin", "federal"] },
+        "name": { "type": "string" },
+        "province": { "type": "string" },
+        "federation": { "type": "string" }
+      },
+      "required": ["uid", "email", "role", "name"]
+    },
+    "Opportunity": {
+      "title": "Opportunity",
+      "description": "Opportunité économique enregistrée par une fédération",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "authorUid": { "type": "string" },
+        "authorName": { "type": "string" },
+        "authorPhone": { "type": "string" },
+        "authorFunction": { "type": "string" },
+        "province": { "type": "string" },
+        "territory": { "type": "string" },
+        "federation": { "type": "string" },
+        "name": { "type": "string" },
+        "category": { "type": "string", "enum": ["Opportunité rapide", "Opportunité industrielle / transformation", "Opportunité stratégique"] },
+        "sector": { "type": "string" },
+        "description": { "type": "string" },
+        "resources": { "type": "string" },
+        "products": { "type": "string" },
+        "location": { "type": "string" },
+        "exploitationLevel": { "type": "string" },
+        "agricultureDetails": {
+          "type": "object",
+          "properties": {
+            "cultureType": { "type": "string" },
+            "area": { "type": "number" },
+            "soilType": { "type": "string" },
+            "waterAccess": { "type": "string" },
+            "culturePeriod": { "type": "string" },
+            "roadAccess": { "type": "string" },
+            "cooperativeExists": { "type": "boolean" },
+            "localTransformation": { "type": "string" }
+          }
+        },
+        "marketPotential": { "type": "string" },
+        "peopleInvolved": { "type": "number" },
+        "difficulties": { "type": "string" },
+        "investmentNeeds": { "type": "string" },
+        "jobCreation": { "type": "boolean" },
+        "estimatedJobs": { "type": "number" },
+        "organizationType": { "type": "string" },
+        "observations": { "type": "string" },
+        "photoUrl": { "type": "string" },
+        "docUrl": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorUid", "name", "category", "sector", "province", "createdAt"]
+    }
+  },
+  "firestore": {
+    "users": {
+      "schema": "User",
+      "description": "Collection des utilisateurs"
+    },
+    "opportunities": {
+      "schema": "Opportunity",
+      "description": "Collection des opportunités économiques"
+    }
+  }
+}
