@@ -14,7 +14,8 @@ import {
   ChevronRight,
   Eye,
   FileSpreadsheet,
-  FileText as FileIcon
+  FileText as FileIcon,
+  AlertTriangle
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { format } from 'date-fns';
@@ -34,6 +35,7 @@ export default function OpportunityList() {
     sector: '',
     category: ''
   });
+  const [opportunityToDelete, setOpportunityToDelete] = useState<string | null>(null);
 
   useEffect(() => {
     if (!profile) return;
@@ -81,14 +83,19 @@ export default function OpportunityList() {
     setFiltered(result);
   }, [searchTerm, filters, opportunities]);
 
-  const handleDelete = async (id: string) => {
-    if (window.confirm("Êtes-vous sûr de vouloir supprimer cette opportunité ?")) {
-      try {
-        await deleteDoc(doc(db, 'opportunities', id));
-        setOpportunities(prev => prev.filter(o => o.id !== id));
-      } catch (error) {
-        handleFirestoreError(error, OperationType.DELETE, `opportunities/${id}`);
-      }
+  const confirmDelete = (id: string) => {
+    setOpportunityToDelete(id);
+  };
+
+  const executeDelete = async () => {
+    if (!opportunityToDelete) return;
+    try {
+      await deleteDoc(doc(db, 'opportunities', opportunityToDelete));
+      setOpportunities(prev => prev.filter(o => o.id !== opportunityToDelete));
+      setOpportunityToDelete(null);
+    } catch (error) {
+      handleFirestoreError(error, OperationType.DELETE, `opportunities/${opportunityToDelete}`);
+      setOpportunityToDelete(null);
     }
   };
 
@@ -240,7 +247,7 @@ export default function OpportunityList() {
                     </div>
                   </td>
                   <td className="px-6 py-4 text-right">
-                    <div className="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <div className="flex items-center justify-end gap-2 transition-opacity">
                       <Link 
                         to={`/opportunities/view/${opt.id}`}
                         className="p-2 text-stone-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
@@ -257,7 +264,7 @@ export default function OpportunityList() {
                       </Link>
                       {isAdmin && (
                         <button 
-                          onClick={() => handleDelete(opt.id)}
+                          onClick={() => confirmDelete(opt.id)}
                           className="p-2 text-stone-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
                           title="Supprimer"
                         >
@@ -283,6 +290,41 @@ export default function OpportunityList() {
           </table>
         </div>
       </div>
+      {/* Delete Confirmation Modal */}
+      {opportunityToDelete && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in duration-200">
+            <div className="p-6">
+              <div className="flex items-center gap-4 mb-4">
+                <div className="w-12 h-12 rounded-full bg-red-100 flex items-center justify-center flex-shrink-0">
+                  <AlertTriangle className="w-6 h-6 text-red-600" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-semibold text-stone-900">Supprimer l'opportunité</h3>
+                  <p className="text-sm text-stone-500 mt-1">
+                    Êtes-vous sûr de vouloir supprimer cette opportunité ? Cette action est irréversible.
+                  </p>
+                </div>
+              </div>
+              
+              <div className="flex items-center justify-end gap-3 mt-8">
+                <button
+                  onClick={() => setOpportunityToDelete(null)}
+                  className="px-4 py-2 text-sm font-medium text-stone-600 hover:text-stone-900 hover:bg-stone-100 rounded-lg transition-colors"
+                >
+                  Annuler
+                </button>
+                <button
+                  onClick={executeDelete}
+                  className="px-4 py-2 text-sm font-medium text-white bg-red-600 hover:bg-red-700 rounded-lg transition-colors shadow-sm"
+                >
+                  Oui, supprimer
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

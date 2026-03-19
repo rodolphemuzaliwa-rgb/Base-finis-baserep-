@@ -10,7 +10,8 @@ import {
   Mail, 
   MapPin, 
   Search,
-  AlertCircle
+  AlertCircle,
+  AlertTriangle
 } from 'lucide-react';
 
 import { handleFirestoreError, OperationType } from '../utils/firestoreErrorHandler';
@@ -20,6 +21,7 @@ export default function UserManagement() {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [isAdding, setIsAdding] = useState(false);
+  const [userToDelete, setUserToDelete] = useState<string | null>(null);
   const [newUser, setNewUser] = useState({
     email: '',
     name: '',
@@ -75,14 +77,19 @@ export default function UserManagement() {
     }
   };
 
-  const handleDelete = async (uid: string) => {
-    if (window.confirm("Supprimer cet utilisateur ?")) {
-      try {
-        await deleteDoc(doc(db, 'users', uid));
-        setUsers(users.filter(u => u.uid !== uid));
-      } catch (err) {
-        handleFirestoreError(err, OperationType.DELETE, `users/${uid}`);
-      }
+  const confirmDelete = (uid: string) => {
+    setUserToDelete(uid);
+  };
+
+  const executeDelete = async () => {
+    if (!userToDelete) return;
+    try {
+      await deleteDoc(doc(db, 'users', userToDelete));
+      setUsers(users.filter(u => u.uid !== userToDelete));
+      setUserToDelete(null);
+    } catch (err) {
+      handleFirestoreError(err, OperationType.DELETE, `users/${userToDelete}`);
+      setUserToDelete(null);
     }
   };
 
@@ -258,7 +265,7 @@ export default function UserManagement() {
                   <td className="px-6 py-4 text-right">
                     {user.email !== 'baserepublicaine@gmail.com' && (
                       <button 
-                        onClick={() => handleDelete(user.uid)}
+                        onClick={() => confirmDelete(user.uid)}
                         className="p-2 text-stone-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
                       >
                         <Trash2 size={18} />
@@ -271,6 +278,41 @@ export default function UserManagement() {
           </table>
         </div>
       </div>
+      {/* Delete Confirmation Modal */}
+      {userToDelete && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in duration-200">
+            <div className="p-6">
+              <div className="flex items-center gap-4 mb-4">
+                <div className="w-12 h-12 rounded-full bg-red-100 flex items-center justify-center flex-shrink-0">
+                  <AlertTriangle className="w-6 h-6 text-red-600" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-semibold text-stone-900">Supprimer l'utilisateur</h3>
+                  <p className="text-sm text-stone-500 mt-1">
+                    Êtes-vous sûr de vouloir supprimer cet utilisateur ? Il n'aura plus accès à la plateforme.
+                  </p>
+                </div>
+              </div>
+              
+              <div className="flex items-center justify-end gap-3 mt-8">
+                <button
+                  onClick={() => setUserToDelete(null)}
+                  className="px-4 py-2 text-sm font-medium text-stone-600 hover:text-stone-900 hover:bg-stone-100 rounded-lg transition-colors"
+                >
+                  Annuler
+                </button>
+                <button
+                  onClick={executeDelete}
+                  className="px-4 py-2 text-sm font-medium text-white bg-red-600 hover:bg-red-700 rounded-lg transition-colors shadow-sm"
+                >
+                  Oui, supprimer
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
